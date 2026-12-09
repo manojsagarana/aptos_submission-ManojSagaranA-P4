@@ -1,0 +1,8 @@
+/bin/
+/coverage.out
+/coverage.html
+.gocache/
+.gopath/
+.docker-config/
+.env
+.DS_Store

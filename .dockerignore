@@ -1,0 +1,9 @@
+.git
+.github
+bin
+coverage.out
+coverage.html
+.gocache
+.gopath
+.docker-config
+*.md

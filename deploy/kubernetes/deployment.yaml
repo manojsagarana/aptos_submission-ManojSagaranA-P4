@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deliveryd
+  labels:
+    app: deliveryd
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: deliveryd
+  template:
+    metadata:
+      labels:
+        app: deliveryd
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: deliveryd
+          image: deliveryd:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: deliveryd-database
+                  key: url
+            - name: SIGNING_KEY_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: deliveryd-signing
+                  key: v1
+            - name: SIGNING_KEY2_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: deliveryd-signing
+                  key: v2
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "2"
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: deliveryd
+spec:
+  selector:
+    app: deliveryd
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

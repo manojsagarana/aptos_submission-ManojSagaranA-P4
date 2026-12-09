@@ -1,0 +1,73 @@
+{
+  "title": "Multi-tenant delivery health",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": {"from": "now-1h", "to": "now"},
+  "templating": {
+    "list": [
+      {
+        "name": "tenant",
+        "type": "query",
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "query": "label_values(delivery_tenant_accepted_total, tenant)",
+        "includeAll": true,
+        "multi": true,
+        "refresh": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Accept-to-delivery latency (p95)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [{"expr": "delivery_tenant_latency_p95_ms{tenant=~\"$tenant\"}", "legendFormat": "{{tenant}}"}],
+      "fieldConfig": {"defaults": {"unit": "ms", "thresholds": {"mode": "absolute", "steps": [{"color": "green"}, {"color": "yellow", "value": 500}, {"color": "red", "value": 2000}]}}}
+    },
+    {
+      "type": "timeseries",
+      "title": "Ready heads by tenant",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [{"expr": "delivery_tenant_ready{tenant=~\"$tenant\"}", "legendFormat": "{{tenant}}"}],
+      "fieldConfig": {"defaults": {"unit": "short"}}
+    },
+    {
+      "type": "timeseries",
+      "title": "Retries and DLQ movement",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "targets": [
+        {"expr": "rate(delivery_tenant_retried_total{tenant=~\"$tenant\"}[5m])", "legendFormat": "retries {{tenant}}"},
+        {"expr": "rate(delivery_tenant_dlq_total{tenant=~\"$tenant\"}[5m])", "legendFormat": "DLQ {{tenant}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "ops"}}
+    },
+    {
+      "type": "timeseries",
+      "title": "Fairness diagnostics",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "targets": [
+        {"expr": "delivery_tenant_scheduler_wait_p95_ms{tenant=~\"$tenant\"}", "legendFormat": "scheduler wait {{tenant}}"},
+        {"expr": "delivery_tenant_oldest_event_age_seconds{tenant=~\"$tenant\"}", "legendFormat": "oldest age {{tenant}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "short"}}
+    },
+    {
+      "type": "stat",
+      "title": "In-flight deliveries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+      "targets": [{"expr": "delivery_in_flight", "legendFormat": "in-flight"}],
+      "fieldConfig": {"defaults": {"unit": "short"}}
+    },
+    {
+      "type": "timeseries",
+      "title": "Partner latency and 429s",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 24},
+      "targets": [
+        {"expr": "delivery_endpoint_latency_p95_ms", "legendFormat": "latency {{endpoint}}"},
+        {"expr": "rate(delivery_endpoint_http_429_total[5m])", "legendFormat": "429 {{endpoint}}"},
+        {"expr": "delivery_endpoint_breaker_state{state=\"open\"}", "legendFormat": "breaker open {{endpoint}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "ms"}}
+    }
+  ]
+}
